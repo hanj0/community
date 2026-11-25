@@ -6,7 +6,7 @@ import com.han.community.comment.dto.CommentCreateRequest;
 import com.han.community.comment.entity.Comment;
 import com.han.community.post.entity.Post;
 import com.han.community.post.entity.ReactionType;
-import com.han.community.user.dto.UserDto;
+import com.han.community.user.dto.AuthorResponse;
 import com.han.community.notification.entity.NotificationTargetType;
 import com.han.community.notification.entity.NotificationType;
 import com.han.community.notification.event.NotificationEvent;
@@ -62,7 +62,7 @@ public class CommentService {
                 c -> CommentResponse.builder()
                         .id(c.getId())
                         .content(c.getContent())
-                        .authorInfo(UserDto.AuthorResponse.from(c.getUser()))
+                        .authorInfo(AuthorResponse.from(c.getUser()))
                         .likeCount(c.getLikeCount())
                         .dislikeCount(c.getDislikeCount())
                         .replyCount(c.getReplyCount())
@@ -93,7 +93,7 @@ public class CommentService {
 
         return replies.map(
                 c -> CommentResponse.builder()
-                        .authorInfo(UserDto.AuthorResponse.from(c.getUser()))
+                        .authorInfo(AuthorResponse.from(c.getUser()))
                         .id(c.getId())
                         .content(c.getContent())
                         .parentId(c.getParentComment().getId())
@@ -154,7 +154,7 @@ public class CommentService {
                 .id(savedComment.getId())
                 .content(savedComment.getContent())
                 .parentId(parentId)
-                .authorInfo(UserDto.AuthorResponse.from(user))
+                .authorInfo(AuthorResponse.from(user))
                 .reactionType(null)
                 .replyCount(savedComment.getReplyCount())
                 .likeCount(savedComment.getLikeCount())

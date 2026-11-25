@@ -1,7 +1,7 @@
 package com.han.community.comment.repository;
 
-import com.han.community.user.dto.UserDto;
 import com.han.community.comment.entity.Comment;
+import com.han.community.user.dto.UserMyCommentResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,7 +41,7 @@ WHERE c.parentComment.id = :parentId
     void deleteByParentCommentId(@Param("parentId")Long parentId, @Param("deletedAt")LocalDateTime deletedAt);
 
     @Query("""
-SELECT new com.han.community.user.dto.UserDto$MyCommentResponse(
+SELECT new com.han.community.user.dto.UserMyCommentResponse(
     c.id,
     c.content,
     c.createdAt,
@@ -52,7 +52,7 @@ FROM Comment c
 JOIN c.post p
 WHERE c.user.id = :userId
 """)
-    Page<UserDto.MyCommentResponse> findMyComments(@Param("userId") Long userId, Pageable pageable);
+    Page<UserMyCommentResponse> findMyComments(@Param("userId") Long userId, Pageable pageable);
 
     @Modifying
     @Query("UPDATE Comment c SET c.likeCount = c.likeCount + 1 WHERE c.id = :commentId")

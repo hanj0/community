@@ -1,7 +1,7 @@
 package com.han.community.comment.dto;
 
 import com.han.community.post.entity.ReactionType;
-import com.han.community.user.dto.UserDto;
+import com.han.community.user.dto.AuthorResponse;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -14,7 +14,7 @@ public class CommentResponse {
     private Long id;
     private String content;
     private Long parentId;
-    private UserDto.AuthorResponse authorInfo;
+    private AuthorResponse authorInfo;
     private int likeCount;
     private int dislikeCount;
     private int replyCount;

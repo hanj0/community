@@ -1,6 +1,6 @@
 package com.han.community.user.repository;
 
-import com.han.community.user.dto.UserDto;
+import com.han.community.user.dto.UserStatsResponse;
 import com.han.community.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -16,13 +16,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUsername(String username);
 
     @Query("""
-SELECT new com.han.community.user.dto.UserDto$StatsResponse(
+SELECT new com.han.community.user.dto.UserStatsResponse(
     (SELECT COUNT(p) FROM Post p WHERE p.user.id = :userId),
     (SELECT COUNT(c) FROM Comment c WHERE c.user.id = :userId),
     (SELECT u.createdAt FROM User u WHERE u.id = :userId)
 )
 """)
-    UserDto.StatsResponse findUserStats(@Param("userId") Long userId);
+    UserStatsResponse findUserStats(@Param("userId") Long userId);
 
     List<User> findAllById(Iterable<Long> ids);
 

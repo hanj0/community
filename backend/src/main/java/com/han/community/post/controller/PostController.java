@@ -2,9 +2,10 @@ package com.han.community.post.controller;
 
 import com.han.community.global.dto.PageResponse;
 import com.han.community.global.dto.SuccessResponse;
-import com.han.community.post.dto.PostDto;
+import com.han.community.post.dto.*;
+import com.han.community.post.popular.PopularPostService;
 import com.han.community.post.service.PostService;
-import com.han.community.post.viewcount.ViewCountService;
+import com.han.community.post.viewcount.ViewCountRedisRepository;
 import com.han.community.post.viewcount.ViewerIdResolver;
 import com.han.community.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,12 +13,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/posts")
@@ -27,10 +31,11 @@ public class PostController {
 
     private final PostService postService;
     private final ViewerIdResolver viewerIdResolver;
-    private final ViewCountService viewCountService;
+    private final ViewCountRedisRepository viewCountService;
+    private final PopularPostService popularPostService;
 
     @GetMapping("/{id}")
-    public ResponseEntity<SuccessResponse<PostDto.DetailResponse>> getPostDetail(
+    public ResponseEntity<SuccessResponse<PostDetailResponse>> getPostDetail(
             @PathVariable Long id,
             @AuthenticationPrincipal User user,
             HttpServletRequest httpRequest,
@@ -40,7 +45,7 @@ public class PostController {
         String viewerId = viewerIdResolver.resolve(httpRequest, httpResponse, userId);
         boolean firstView = viewCountService.setIfFirst(id, viewerId);
 
-        PostDto.DetailResponse response = postService.view(id, userId, firstView);
+        PostDetailResponse response = postService.view(id, userId, firstView);
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -48,23 +53,23 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<SuccessResponse<PostDto.SummaryResponse>> createPost(
-            @RequestBody PostDto.CreateRequest requestDto,
+    public ResponseEntity<SuccessResponse<PostSummaryResponse>> createPost(
+            @RequestBody PostCreateRequest requestDto,
             @AuthenticationPrincipal User user) {
 
-        PostDto.SummaryResponse response = postService.create(requestDto, user.getId());
+        PostSummaryResponse response = postService.create(requestDto, user.getId());
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(SuccessResponse.of(response));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<SuccessResponse<PostDto.SummaryResponse>> updatePost(
+    public ResponseEntity<SuccessResponse<PostSummaryResponse>> updatePost(
             @PathVariable Long id,
-            @RequestBody PostDto.UpdateRequest requestDto,
+            @RequestBody PostUpdateRequest requestDto,
             @AuthenticationPrincipal User user) {
 
-        PostDto.SummaryResponse response = postService.update(id, requestDto, user.getId());
+        PostSummaryResponse response = postService.update(id, requestDto, user.getId());
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(SuccessResponse.of(response));
@@ -81,26 +86,37 @@ public class PostController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<PostDto.SummaryResponse>> getPostPage(
+    public ResponseEntity<PageResponse<PostSummaryResponse>> getPostPage(
             @PageableDefault(size = 20) Pageable pageable,
             @RequestParam(defaultValue = "latest") String sort,
             @RequestParam(required = false) Long channelId,
             @RequestParam(required = false, defaultValue = "") String search) {
 
-        Page<PostDto.SummaryResponse> response = postService.getPostPage(channelId, search, sort, pageable);
+        Page<PostSummaryResponse> response = postService.getPostPage(channelId, search, sort, pageable);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(PageResponse.of(response));
+    }
+
+    @GetMapping("/hot_tmp")
+    public ResponseEntity<PageResponse<PostSummaryResponse>> getHotPostPage(
+            @RequestParam(defaultValue = "24h") String period,
+            @PageableDefault(size = 20) Pageable pageable) {
+
+        Page<PostSummaryResponse> response = postService.getHotPostPage(period, pageable);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(PageResponse.of(response));
     }
 
     @GetMapping("/hot")
-    public ResponseEntity<PageResponse<PostDto.SummaryResponse>> getHotPostPage(
+    public ResponseEntity<PageResponse<PostSummaryResponse>> getPopularPostPage(
             @RequestParam(defaultValue = "24h") String period,
-            @PageableDefault(size = 20) Pageable pageable) {
+            Pageable pageable) {
 
-        Page<PostDto.SummaryResponse> response = postService.getHotPostPage(period, pageable);
+        List<PostSummaryResponse> response = popularPostService.getPopularList();
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(PageResponse.of(response));
+                .body(PageResponse.of(new PageImpl<>(response, pageable, response.size())));
     }
 }

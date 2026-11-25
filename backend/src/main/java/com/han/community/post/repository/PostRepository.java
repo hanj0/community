@@ -1,6 +1,8 @@
 package com.han.community.post.repository;
 
 import com.han.community.post.entity.Post;
+import com.han.community.post.popular.PopularCandidate;
+import com.han.community.post.popular.PostCacheValue;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
@@ -103,4 +106,26 @@ WHERE b.user.id = :userId
 
     @Query("SELECT p.user.id FROM Post p WHERE p.id = :id")
     Long findUserIdById(@Param("id")Long id);
+
+    @Query("""
+SELECT p.id, p.viewCount, p.likeCount, p.dislikeCount, p.commentCount, p.createdAt
+FROM Post p
+WHERE p.createdAt >= :from
+""")
+    List<PopularCandidate> findRecentPosts(@Param("from") LocalDateTime from);
+
+    @Query("""
+SELECT p.id, p.title, p.viewCount, p.likeCount, p.dislikeCount, p.commentCount, p.createdAt, p.updatedAt, u.id, u.username
+FROM Post p
+JOIN p.user u
+WHERE p.id IN :ids
+""")
+    List<PostCacheValue> findAllForCache(@Param("ids") List<Long> ids);
+
+    @Query("""
+SELECT p.id, p.viewCount, p.likeCount, p.dislikeCount, p.commentCount, p.createdAt
+FROM Post p
+ORDER BY p.id DESC
+""")
+    List<PopularCandidate> findLastestPosts(Pageable pageable);
 }

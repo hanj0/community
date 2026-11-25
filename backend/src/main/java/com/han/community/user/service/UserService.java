@@ -1,9 +1,10 @@
 package com.han.community.user.service;
 
 import com.han.community.comment.repository.CommentRepository;
-import com.han.community.post.dto.PostDto;
+import com.han.community.post.dto.PostSummaryResponse;
 import com.han.community.post.repository.PostRepository;
-import com.han.community.user.dto.UserDto;
+import com.han.community.user.dto.UserMyCommentResponse;
+import com.han.community.user.dto.UserStatsResponse;
 import com.han.community.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,13 +23,13 @@ public class UserService {
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
 
-    public UserDto.StatsResponse getStats(Long userId) {
+    public UserStatsResponse getStats(Long userId) {
 
         return userRepository.findUserStats(userId);
     }
 
     @Transactional
-    public Page<PostDto.SummaryResponse> getMyPosts(Long userId, Pageable pageable) {
+    public Page<PostSummaryResponse> getMyPosts(Long userId, Pageable pageable) {
 
         pageable = PageRequest.of(
                 Math.max(pageable.getPageNumber(), 0),
@@ -37,11 +38,11 @@ public class UserService {
         );
 
         return postRepository.findByUserId(userId, pageable)
-                .map(post -> PostDto.SummaryResponse.from(post));
+                .map(post -> PostSummaryResponse.from(post));
     }
 
     @Transactional
-    public Page<UserDto.MyCommentResponse> getMyComments(Long userId, Pageable pageable) {
+    public Page<UserMyCommentResponse> getMyComments(Long userId, Pageable pageable) {
 
         pageable = PageRequest.of(
                 Math.max(pageable.getPageNumber(), 0),
@@ -53,7 +54,7 @@ public class UserService {
     }
 
     @Transactional
-    public Page<PostDto.SummaryResponse> getMyBookmarks(Long userId, Pageable pageable) {
+    public Page<PostSummaryResponse> getMyBookmarks(Long userId, Pageable pageable) {
 
         pageable = PageRequest.of(
                 Math.max(pageable.getPageNumber(), 0),
@@ -62,6 +63,6 @@ public class UserService {
         );
 
         return postRepository.findUserBookmarks(userId, pageable)
-                .map(post -> PostDto.SummaryResponse.from(post));
+                .map(post -> PostSummaryResponse.from(post));
     }
 }

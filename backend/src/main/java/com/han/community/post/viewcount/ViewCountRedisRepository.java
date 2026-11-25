@@ -2,14 +2,15 @@ package com.han.community.post.viewcount;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.Objects;
 
-@Service
+@Repository
 @RequiredArgsConstructor
-public class ViewCountService {
+public class ViewCountRedisRepository {
 
     private final StringRedisTemplate redis;
     private static final Duration VIEW_COUNT_DEDUPLICATION_TTL = Duration.ofHours(24);

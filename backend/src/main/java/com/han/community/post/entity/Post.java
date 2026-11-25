@@ -2,7 +2,7 @@ package com.han.community.post.entity;
 
 import com.han.community.channel.entity.Channel;
 import com.han.community.global.entity.BaseSoftDeleteEntity;
-import com.han.community.post.dto.PostDto;
+import com.han.community.post.dto.PostUpdateRequest;
 import com.han.community.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -32,7 +32,7 @@ public class Post extends BaseSoftDeleteEntity {
 
     protected Post() {}
 
-    public void update(PostDto.UpdateRequest requestDto) {
+    public void update(PostUpdateRequest requestDto) {
         this.title = requestDto.getTitle();
         this.content = requestDto.getContent();
     }

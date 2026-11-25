@@ -2,8 +2,9 @@ package com.han.community.user.controller;
 
 import com.han.community.global.dto.PageResponse;
 import com.han.community.global.dto.SuccessResponse;
-import com.han.community.post.dto.PostDto;
-import com.han.community.user.dto.UserDto;
+import com.han.community.post.dto.PostSummaryResponse;
+import com.han.community.user.dto.UserMyCommentResponse;
+import com.han.community.user.dto.UserStatsResponse;
 import com.han.community.user.entity.User;
 import com.han.community.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -25,9 +26,9 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/me/stats")
-    public ResponseEntity<SuccessResponse<UserDto.StatsResponse>> getStats(@AuthenticationPrincipal User user) {
+    public ResponseEntity<SuccessResponse<UserStatsResponse>> getStats(@AuthenticationPrincipal User user) {
 
-        UserDto.StatsResponse response = userService.getStats(user.getId());
+        UserStatsResponse response = userService.getStats(user.getId());
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -35,11 +36,11 @@ public class UserController {
     }
 
     @GetMapping("/me/posts")
-    public ResponseEntity<PageResponse<PostDto.SummaryResponse>> getMyPosts(
+    public ResponseEntity<PageResponse<PostSummaryResponse>> getMyPosts(
             @PageableDefault Pageable pageable,
             @AuthenticationPrincipal User user) {
 
-        Page<PostDto.SummaryResponse> response = userService.getMyPosts(user.getId(), pageable);
+        Page<PostSummaryResponse> response = userService.getMyPosts(user.getId(), pageable);
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -47,11 +48,11 @@ public class UserController {
     }
 
     @GetMapping("/me/comments")
-    public ResponseEntity<PageResponse<UserDto.MyCommentResponse>> getMyComments(
+    public ResponseEntity<PageResponse<UserMyCommentResponse>> getMyComments(
             @PageableDefault Pageable pageable,
             @AuthenticationPrincipal User user) {
 
-        Page<UserDto.MyCommentResponse> response = userService.getMyComments(user.getId(), pageable);
+        Page<UserMyCommentResponse> response = userService.getMyComments(user.getId(), pageable);
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -59,11 +60,11 @@ public class UserController {
     }
 
     @GetMapping("/me/bookmarks")
-    public ResponseEntity<PageResponse<PostDto.SummaryResponse>> getMyBookmarks(
+    public ResponseEntity<PageResponse<PostSummaryResponse>> getMyBookmarks(
             @PageableDefault Pageable pageable,
             @AuthenticationPrincipal User user) {
 
-        Page<PostDto.SummaryResponse> response = userService.getMyBookmarks(user.getId(), pageable);
+        Page<PostSummaryResponse> response = userService.getMyBookmarks(user.getId(), pageable);
 
         return ResponseEntity
                 .status(HttpStatus.OK)

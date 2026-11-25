@@ -7,13 +7,13 @@ import com.han.community.channel.repository.ChannelRepository;
 import com.han.community.comment.repository.CommentRepository;
 import com.han.community.global.exception.BusinessException;
 import com.han.community.global.exception.ErrorCode;
-import com.han.community.post.dto.PostDto;
+import com.han.community.post.dto.*;
 import com.han.community.post.entity.Post;
 import com.han.community.post.entity.PostReaction;
 import com.han.community.post.repository.PostReactionRepository;
 import com.han.community.post.repository.PostRepository;
 import com.han.community.post.viewcount.ViewCountIncrementer;
-import com.han.community.user.dto.UserDto;
+import com.han.community.user.dto.AuthorResponse;
 import com.han.community.user.entity.User;
 import com.han.community.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class PostService {
     private static final int PAGE_SIZE_LIMIT = 100;
 
     @Transactional
-    public PostDto.SummaryResponse create(PostDto.CreateRequest requestDto, Long userId) {
+    public PostSummaryResponse create(PostCreateRequest requestDto, Long userId) {
 
         Channel channel = channelRepository.findById(requestDto.getChannelId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.CHANNEL_NOT_FOUND));
@@ -59,12 +59,12 @@ public class PostService {
 
         Post savePost = postRepository.save(post);
 
-        return PostDto.SummaryResponse.from(savePost);
+        return PostSummaryResponse.from(savePost);
     }
 
-    public PostDto.DetailResponse view(Long postId, @Nullable Long userId, boolean firstView) {
+    public PostDetailResponse view(Long postId, @Nullable Long userId, boolean firstView) {
 
-        PostDto.DetailResponse response = getDetail(postId, userId);
+        PostDetailResponse response = getDetail(postId, userId);
 
         if(firstView) {
             viewCountIncrementer.increment(postId);
@@ -74,7 +74,7 @@ public class PostService {
     }
 
     @Transactional
-    private PostDto.DetailResponse getDetail(Long postId, @Nullable Long userId) {
+    private PostDetailResponse getDetail(Long postId, @Nullable Long userId) {
 
         Post post = postRepository.findByIdWithDetails(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
@@ -88,11 +88,11 @@ public class PostService {
             isBookmarked = bookmarkRepository.existsByPostIdAndUserId(postId, userId);
         }
 
-        return PostDto.DetailResponse.builder()
+        return PostDetailResponse.builder()
                 .id(post.getId())
                 .title(post.getTitle())
                 .content(post.getContent())
-                .authorInfo(UserDto.AuthorResponse.from(post.getUser()))
+                .authorInfo(AuthorResponse.from(post.getUser()))
                 .channelInfo(ChannelResponse.from(post.getChannel()))
                 .viewCount(post.getViewCount())
                 .likeCount(post.getLikeCount())
@@ -106,7 +106,7 @@ public class PostService {
     }
 
     @Transactional
-    public PostDto.SummaryResponse update(Long postId, PostDto.UpdateRequest requestDto, Long userId) {
+    public PostSummaryResponse update(Long postId, PostUpdateRequest requestDto, Long userId) {
 
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
@@ -116,7 +116,7 @@ public class PostService {
 
         post.update(requestDto);
 
-        return PostDto.SummaryResponse.from(post);
+        return PostSummaryResponse.from(post);
     }
 
     @Transactional
@@ -134,7 +134,7 @@ public class PostService {
     }
 
     @Transactional
-    public Page<PostDto.SummaryResponse> getPostPage(Long channelId, String search, String sort, Pageable pageable) {
+    public Page<PostSummaryResponse> getPostPage(Long channelId, String search, String sort, Pageable pageable) {
 
         Sort pageSort = switch(sort) {
             case "latest" -> Sort.by(Sort.Direction.DESC, "createdAt");
@@ -157,11 +157,11 @@ public class PostService {
         else if(StringUtils.hasText(search)) page = postRepository.findAllBySearch(search, finalPageable);
         else page = postRepository.findAllWithChannelAndUser(finalPageable);
 
-        return page.map(post -> PostDto.SummaryResponse.from(post));
+        return page.map(post -> PostSummaryResponse.from(post));
     }
 
     @Transactional
-    public Page<PostDto.SummaryResponse> getHotPostPage(String period, Pageable pageable) {
+    public Page<PostSummaryResponse> getHotPostPage(String period, Pageable pageable) {
 
         LocalDateTime from = switch(period) {
             case "24h" -> LocalDateTime.now().minusDays(1);
@@ -172,7 +172,7 @@ public class PostService {
 
         Page<Post> page = postRepository.findHotPosts(HOT_THRESHOLD, from, pageable);
 
-        return page.map(post -> PostDto.SummaryResponse.from(post));
+        return page.map(post -> PostSummaryResponse.from(post));
     }
 
 }

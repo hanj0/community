@@ -4,6 +4,7 @@ import com.han.community.global.dto.PageResponse;
 import com.han.community.global.dto.SuccessResponse;
 import com.han.community.post.dto.*;
 import com.han.community.post.popular.PopularPostService;
+import com.han.community.post.service.PostFacade;
 import com.han.community.post.service.PostService;
 import com.han.community.post.viewcount.ViewCountRedisRepository;
 import com.han.community.post.viewcount.ViewerIdResolver;
@@ -30,9 +31,9 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
-    private final ViewerIdResolver viewerIdResolver;
-    private final ViewCountRedisRepository viewCountService;
     private final PopularPostService popularPostService;
+    private final ViewerIdResolver viewerIdResolver;
+    private final PostFacade postFacade;
 
     @GetMapping("/{id}")
     public ResponseEntity<SuccessResponse<PostDetailResponse>> getPostDetail(
@@ -42,10 +43,9 @@ public class PostController {
             HttpServletResponse httpResponse) {
 
         Long userId = user == null ? null : user.getId();
-        String viewerId = viewerIdResolver.resolve(httpRequest, httpResponse, userId);
-        boolean firstView = viewCountService.setIfFirst(id, viewerId);
+        String dedupKey = viewerIdResolver.resolve(httpRequest, httpResponse, userId);
 
-        PostDetailResponse response = postService.view(id, userId, firstView);
+        PostDetailResponse response = postFacade.view(id, userId, dedupKey);
 
         return ResponseEntity
                 .status(HttpStatus.OK)

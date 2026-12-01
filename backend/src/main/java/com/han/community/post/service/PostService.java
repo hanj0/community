@@ -12,7 +12,6 @@ import com.han.community.post.entity.Post;
 import com.han.community.post.entity.PostReaction;
 import com.han.community.post.repository.PostReactionRepository;
 import com.han.community.post.repository.PostRepository;
-import com.han.community.post.viewcount.ViewCountIncrementer;
 import com.han.community.user.dto.AuthorResponse;
 import com.han.community.user.entity.User;
 import com.han.community.user.repository.UserRepository;
@@ -38,7 +37,6 @@ public class PostService {
     private final CommentRepository commentRepository;
     private final PostReactionRepository postReactionRepository;
     private final BookmarkRepository bookmarkRepository;
-    private final ViewCountIncrementer viewCountIncrementer;
 
     private static final int HOT_THRESHOLD = 20;
     private static final int PAGE_SIZE_LIMIT = 100;
@@ -62,19 +60,8 @@ public class PostService {
         return PostSummaryResponse.from(savePost);
     }
 
-    public PostDetailResponse view(Long postId, @Nullable Long userId, boolean firstView) {
-
-        PostDetailResponse response = getDetail(postId, userId);
-
-        if(firstView) {
-            viewCountIncrementer.increment(postId);
-        }
-
-        return response;
-    }
-
     @Transactional
-    private PostDetailResponse getDetail(Long postId, @Nullable Long userId) {
+    public PostDetailResponse getDetail(Long postId, @Nullable Long userId) {
 
         Post post = postRepository.findByIdWithDetails(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
@@ -124,13 +111,16 @@ public class PostService {
 
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        if(!post.getUser().getId().equals(userId)) {
+        if(!(user.isAdmin() || post.getUser().getId().equals(userId))) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
         post.delete();
         commentRepository.deleteAllByPost(postId, post.getDeletedAt());
+
     }
 
     @Transactional

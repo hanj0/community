@@ -49,6 +49,10 @@ public class User extends BaseSoftDeleteEntity implements UserDetails {
         softDelete();
     }
 
+    public boolean isAdmin() {
+        return this.role.equals(Role.ADMIN);
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(role.getAuthority()));

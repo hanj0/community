@@ -10,11 +10,11 @@ public class PopularPostScheduler {
 
     private final PopularPostService service;
 
-    private static final long POPULAR_DELAY = 3 * 60 * 1000L;
+    private static final long POPULAR_DELAY = 60 * 1000L;
 
     @Scheduled(fixedDelay = POPULAR_DELAY)
     public void rank() {
 
-        service.savePopularListAndCache();
+        service.savePopularListCache();
     }
 }

@@ -4,7 +4,6 @@ import com.han.community.post.dto.PostSummaryResponse;
 import com.han.community.post.repository.PostRepository;
 import com.han.community.user.dto.AuthorResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -23,13 +22,19 @@ public class PopularPostService {
     private static final long RECENT_DAY = 3;
     private static final int POPULAR_POST_THRESHOLD = 50;
 
-    public void savePopularListAndCache() {
+    /**
+     * 개별 key먼저 저장 -> zset 저장
+     * 이 순서가 교체될 때 빈틈이 없음
+     */
+    public void savePopularListCache() {
 
-        redisRepository.addListAtZSet(getPostScore());
+        List<PostScore> postScoreList = this.getPostScore();
 
-        List<Long> ids = redisRepository.findPopularPostIds();
-        List<PostCacheValue> cache = getPostCacheValue(ids);
+        List<Long> ids = postScoreList.stream().map(PostScore::id).toList();
+        List<PostCacheValue> cache = this.getPostCacheValue(ids);
         redisRepository.savePopularList(cache);
+
+        redisRepository.addListAtZSet(postScoreList);
     }
 
     private List<PostScore> getPostScore() {
@@ -56,6 +61,7 @@ public class PopularPostService {
         return postRepository.findAllForCache(ids);
     }
 
+    // todo: 인기글, 최신글은 채널별 글목록과 달라서 Response를 새로 생성해야함
     public List<PostSummaryResponse> getPopularList() {
 
         List<Long> popularIds = redisRepository.findPopularPostIds();

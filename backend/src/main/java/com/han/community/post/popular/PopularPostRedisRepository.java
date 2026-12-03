@@ -1,7 +1,7 @@
 package com.han.community.post.popular;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.StringRedisConnection;
 import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Repository;
@@ -13,11 +13,11 @@ import java.util.stream.IntStream;
 
 @Repository
 @RequiredArgsConstructor
+@Slf4j
 public class PopularPostRedisRepository {
 
     private final StringRedisTemplate redis;
     private final PostCacheConverter converter;
-    private final ObjectMapper objectMapper;
 
     private static final String POPULAR_SET = "post:popular";
     private static final String POPULAR_SET_TMP = "post:popular:tmp";
@@ -52,8 +52,6 @@ public class PopularPostRedisRepository {
 
         if(list == null) return;
 
-        List<Map<String, String>> mapList = null;
-
         redis.executePipelined((RedisCallback<Void>)conn -> {
 
             StringRedisConnection c = (StringRedisConnection) conn;
@@ -74,6 +72,11 @@ public class PopularPostRedisRepository {
 
         List<Long> ids = new ArrayList<>();
         Set<String> zset = redis.opsForZSet().reverseRange(POPULAR_SET, 0, POPULAR_LIST_SIZE - 1);
+
+        if(zset == null) {
+            log.warn("인기글 ZSET이 비어있음");
+            return null;
+        }
 
         for(String member : zset) {
             ids.add(Long.valueOf(member));
@@ -160,6 +163,10 @@ public class PopularPostRedisRepository {
         });
     }
 
+    /**
+     * redis 통신비용을 테스트하기 위한 옛 메서드
+     * @return
+     */
     public String findPopularPostsSummary_v1() {
 
         List<Long> ids = findPopularPostIds();

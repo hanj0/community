@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -32,6 +33,9 @@ public class PopularPostRedisRepository {
     private static final long SUMMARY_TTL = 30L * 60L;
 
     private static final int POPULAR_LIST_SIZE = 10;
+
+    private final AtomicLong lastWarnedAt = new AtomicLong(0);
+    private static final long WARN_DELAY = 60_000;
 
     public void addListAtZSet(List<PostScore> list) {
 
@@ -73,8 +77,8 @@ public class PopularPostRedisRepository {
         List<Long> ids = new ArrayList<>();
         Set<String> zset = redis.opsForZSet().reverseRange(POPULAR_SET, 0, POPULAR_LIST_SIZE - 1);
 
-        if(zset == null) {
-            log.warn("인기글 ZSET이 비어있음");
+        if(zset == null || zset.isEmpty()) {
+            warnEmptyZset();
             return null;
         }
 
@@ -86,6 +90,9 @@ public class PopularPostRedisRepository {
     }
 
     public List<PostCacheValue> findPopularPostsSummary(List<Long> ids) {
+
+        // zset이 없을경우 null이 전달됨 -> 빈 리스트 반환
+        if(ids == null) return new ArrayList<>();
 
         List<Object> mapList = redis.executePipelined((RedisCallback<Void>)conn -> {
             StringRedisConnection c = (StringRedisConnection) conn;
@@ -121,7 +128,15 @@ public class PopularPostRedisRepository {
         return null;
     }
 
+    private void warnEmptyZset() {
 
+        long now = System.currentTimeMillis();
+        long last = lastWarnedAt.get();
+
+        if(now - last >= WARN_DELAY && lastWarnedAt.compareAndSet(last, now)) {
+            log.warn("인기글 zset 비어있거나 존재하지않음");
+        }
+    }
 
 
 

@@ -1,9 +1,9 @@
 package com.han.community.post.service;
 
 import com.han.community.post.dto.PostDetailResponse;
+import com.han.community.post.popular.PopularPostRedisRepository;
 import com.han.community.post.viewcount.ViewCountIncrementer;
 import com.han.community.post.viewcount.ViewCountRedisRepository;
-import com.han.community.post.viewcount.ViewerIdResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,7 @@ public class PostFacade {
     private final ViewCountRedisRepository viewCountRedisRepository;
     private final ViewCountIncrementer viewCountIncrementer;
 
-    public PostDetailResponse view(Long postId, Long userId, String dedupKey) {
+    public PostDetailResponse viewPost(Long postId, Long userId, String dedupKey) {
 
         boolean firstView = viewCountRedisRepository.setIfFirst(postId, dedupKey);
 

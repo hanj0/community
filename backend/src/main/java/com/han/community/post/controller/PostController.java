@@ -45,7 +45,7 @@ public class PostController {
         Long userId = user == null ? null : user.getId();
         String dedupKey = viewerIdResolver.resolve(httpRequest, httpResponse, userId);
 
-        PostDetailResponse response = postFacade.view(id, userId, dedupKey);
+        PostDetailResponse response = postFacade.viewPost(id, userId, dedupKey);
 
         return ResponseEntity
                 .status(HttpStatus.OK)

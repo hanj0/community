@@ -123,6 +123,14 @@ WHERE p.id IN :ids
     List<PostCacheValue> findAllForCache(@Param("ids") List<Long> ids);
 
     @Query("""
+SELECT p.id, p.title, p.viewCount, p.likeCount, p.dislikeCount, p.commentCount, p.createdAt, p.updatedAt, u.id, u.username
+FROM Post p
+JOIN p.user u
+WHERE p.id = :id
+""")
+    Optional<PostCacheValue> findSummaryById(@Param("id")Long id);
+
+    @Query("""
 SELECT p.id, p.viewCount, p.likeCount, p.dislikeCount, p.commentCount, p.createdAt
 FROM Post p
 ORDER BY p.id DESC

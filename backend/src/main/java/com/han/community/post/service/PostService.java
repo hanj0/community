@@ -93,7 +93,7 @@ public class PostService {
     }
 
     @Transactional
-    public PostSummaryResponse update(Long postId, PostUpdateRequest requestDto, Long userId) {
+    public PostSummaryResponse updatePost(Long postId, PostUpdateRequest requestDto, Long userId) {
 
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
@@ -107,7 +107,7 @@ public class PostService {
     }
 
     @Transactional
-    public void delete(Long postId, Long userId) {
+    public void deletePost(Long postId, Long userId) {
 
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));

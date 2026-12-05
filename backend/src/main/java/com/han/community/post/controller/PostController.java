@@ -6,7 +6,6 @@ import com.han.community.post.dto.*;
 import com.han.community.post.popular.PopularPostService;
 import com.han.community.post.service.PostFacade;
 import com.han.community.post.service.PostService;
-import com.han.community.post.viewcount.ViewCountRedisRepository;
 import com.han.community.post.viewcount.ViewerIdResolver;
 import com.han.community.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,7 +68,7 @@ public class PostController {
             @RequestBody PostUpdateRequest requestDto,
             @AuthenticationPrincipal User user) {
 
-        PostSummaryResponse response = postService.update(id, requestDto, user.getId());
+        PostSummaryResponse response = postFacade.update(id, requestDto, user.getId());
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(SuccessResponse.of(response));
@@ -79,7 +78,7 @@ public class PostController {
     public ResponseEntity<Void> deletePost(@PathVariable Long id,
                                            @AuthenticationPrincipal User user) {
 
-        postService.delete(id, user.getId());
+        postFacade.delete(id, user.getId());
         return ResponseEntity
                 .status(HttpStatus.NO_CONTENT)
                 .build();

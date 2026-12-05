@@ -10,7 +10,6 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Repository
 @RequiredArgsConstructor
@@ -22,15 +21,11 @@ public class PopularPostRedisRepository {
 
     private static final String POPULAR_SET = "post:popular";
     private static final String POPULAR_SET_TMP = "post:popular:tmp";
-    private static final Duration POPULAR_TTL = Duration.ofMinutes(30);
-
+    private static final Duration POPULAR_TTL = Duration.ofMinutes(5);
     private static final String POST_PREFIX = "post:";
-    private static final String COUNTER_SUFFIX = ":counters";
     private static final String SUMMARY_SUFFIX = ":summary";
-    private static final String HASH_VIEW_COUNT = "viewCount";
-    private static final String HASH_COMMENT_COUNT = "commentCount";
-    private static final String HASH_LIKE_COUNT = "likeCount";
-    private static final long SUMMARY_TTL = 30L * 60L;
+    private static final Duration SUMMARY_TTL_DURATION = Duration.ofMinutes(5);
+    private static final long SUMMARY_TTL_LONG = 5 * 60L;
 
     private static final int POPULAR_LIST_SIZE = 10;
 
@@ -65,11 +60,17 @@ public class PopularPostRedisRepository {
                         POST_PREFIX + v.id() + SUMMARY_SUFFIX,
                         converter.toMap(v)
                 );
-                c.expire(POST_PREFIX + v.id() + SUMMARY_SUFFIX, SUMMARY_TTL);
+                c.expire(POST_PREFIX + v.id() + SUMMARY_SUFFIX, SUMMARY_TTL_LONG);
             }
 
             return null;
         });
+    }
+
+    public void saveSummary(PostCacheValue v) {
+
+        redis.opsForHash().putAll(hashKey(v.id()), converter.toMap(v));
+        redis.expire(hashKey(v.id()), SUMMARY_TTL_DURATION);
     }
 
     public List<Long> findPopularPostIds() {
@@ -89,7 +90,7 @@ public class PopularPostRedisRepository {
         return ids;
     }
 
-    public List<PostCacheValue> findPopularPostsSummary(List<Long> ids) {
+    public List<Object> findPopularPostsSummary(List<Long> ids) {
 
         // zset이 없을경우 null이 전달됨 -> 빈 리스트 반환
         if(ids == null) return new ArrayList<>();
@@ -100,32 +101,35 @@ public class PopularPostRedisRepository {
             return null;
         });
 
-        List<PostCacheValue> cacheList = new ArrayList<>();
-        for(int i = 0; i < ids.size(); i++) {
-            cacheList.add(converter.toValue(ids.get(i), castToMap(mapList.get(i))));
-        }
-
-        return cacheList;
+        return mapList;
     }
 
-    public void remove(Long postId) {
+    public void evictOnUpdate(Long postId) {
 
-        // todo: 가변형, 고정형, score를 전부 삭제해야되는지
-        redis.opsForZSet().remove(POPULAR_SET, postId.toString());
-        redis.delete(POST_PREFIX + postId + SUMMARY_SUFFIX);
-        redis.delete(POST_PREFIX + postId + COUNTER_SUFFIX);
+        try {
+            redis.delete(POST_PREFIX + postId + SUMMARY_SUFFIX);
+        } catch(Exception e) {
+            log.warn("[PopularPostRedisRepository.evictOnUpdate] 인기글 캐시 삭제 실패 postId={}", postId, e);
+        }
     }
 
-    private Map<String, String> castToMap(Object obj) {
+    public void evictOnDelete(Long postId) {
 
-        Map<String, String> result = new HashMap<>();
-        if(obj instanceof Map<?, ?> source) {
-            source.forEach((k, v) -> result.put((String)k, (String)v));
-
-            return result;
+        try {
+            redis.opsForZSet().remove(POPULAR_SET, postId.toString());
+            redis.delete(POST_PREFIX + postId + SUMMARY_SUFFIX);
+        } catch(Exception e) {
+            log.warn("[PopularPostRedisRepository.evictOnDelete] 인기글 캐시 삭제 실패 postId={}", postId, e);
         }
+    }
 
-        return null;
+    public void evictFromRanking(Long postId) {
+
+        try {
+            redis.opsForZSet().remove(POPULAR_SET, postId.toString());
+        } catch (Exception e) {
+            log.warn("[PopularPostRedisRepository.evictFromRanking] 인기글 캐시 삭제 실패 postId={}", postId, e);
+        }
     }
 
     private void warnEmptyZset() {
@@ -134,15 +138,20 @@ public class PopularPostRedisRepository {
         long last = lastWarnedAt.get();
 
         if(now - last >= WARN_DELAY && lastWarnedAt.compareAndSet(last, now)) {
-            log.warn("인기글 zset 비어있거나 존재하지않음");
+            log.warn("[PopularPostRedisRepository.warnEmptyZset] 인기글 zset 비어있거나 존재하지않음");
         }
+    }
+
+    private String hashKey(Long postId) {
+        return POST_PREFIX + postId + SUMMARY_SUFFIX;
     }
 
 
 
-
-
-
+    private static final String COUNTER_SUFFIX = ":counters";
+    private static final String HASH_VIEW_COUNT = "viewCount";
+    private static final String HASH_COMMENT_COUNT = "commentCount";
+    private static final String HASH_LIKE_COUNT = "likeCount";
     /**
      * 목록중 고정값은 json, 가변값은 hash로 저장
      * ttl을 다르게 설정할수 있고, 중첩구조 자연스럽다는 장점
@@ -165,13 +174,13 @@ public class PopularPostRedisRepository {
                                 HASH_LIKE_COUNT, String.valueOf(v.likeCount())
                         )
                 );
-                c.expire(POST_PREFIX + v.id() + COUNTER_SUFFIX, SUMMARY_TTL);
+                c.expire(POST_PREFIX + v.id() + COUNTER_SUFFIX, SUMMARY_TTL_LONG);
 
                 c.set(
                         POST_PREFIX + v.id() + SUMMARY_SUFFIX,
                         converter.serialize(PostCacheValue.from(v))
                 );
-                c.expire(POST_PREFIX + v.id() + SUMMARY_SUFFIX, SUMMARY_TTL);
+                c.expire(POST_PREFIX + v.id() + SUMMARY_SUFFIX, SUMMARY_TTL_LONG);
             }
 
             return null;
@@ -203,9 +212,9 @@ public class PopularPostRedisRepository {
                 .map(json -> converter.deserialize((String)json))
                 .toList();
 
-        List<PostCacheValue> pcvList = IntStream.range(0, mapList.size())
-                .mapToObj(i -> converter.toValue(ids.get(i), castToMap(mapList.get(i))))
-                .toList();
+//        List<PostCacheValue> pcvList = IntStream.range(0, mapList.size())
+//                .mapToObj(i -> converter.toValue(ids.get(i), castToMap(mapList.get(i))))
+//                .toList();
 
         return null;
     }
